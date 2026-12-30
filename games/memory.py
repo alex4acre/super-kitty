@@ -6,37 +6,37 @@ import pygame
 
 import art
 import core
-from core import INK, SUN, W, H, center, controls, feet, frame, now, say, screen, sfx
+from core import C, INK, SUN, W, center, controls, feet, frame, now, px, say, screen, sfx
 
 from .common import hero, praise, win
 
 
 def card(kind, w, h):
-    p = art.Pen(w, h)
+    s = pygame.Surface((w // 2, h // 2), pygame.SRCALPHA)
+    core.frame_box(s, (0, 0, w, h), C["w"] if kind else C["v"])
     if kind:
-        p.box((255, 252, 244), 2, 2, w - 4, h - 4, 9)
+        px.fill(s, C["s"], (2, h - 6, w - 4, 4))
     else:
-        p.box((150, 110, 214), 2, 2, w - 4, h - 4, 9)
-        p.box((186, 150, 240), 7, 7, w - 14, h - 14, 6)
-    s = p.done()
-    t = art.thing(kind or "print", int(min(w, h) * (.74 if kind else .5)))
-    s.blit(t, (w / 2 - t.get_width() / 2, h / 2 - t.get_height() / 2))
+        for y in range(3, h // 2 - 3):
+            for x in range(3 + y % 2, w // 2 - 3, 2):
+                s.set_at((x, y), C["V"])
+        core.frame_box(s, (w / 2 - 20, h / 2 - 20, 40, 40), C["u"], C["V"])
+    t = art.thing(kind or "print", 44)
+    s.blit(t, ((s.get_width() - t.get_width()) // 2, (s.get_height() - t.get_height()) // 2))
     return s
 
 
 def library():
-    s = pygame.Surface((W, H))
-    s.fill((196, 226, 206))
+    s = core.canvas(color=C["d"])
     r = random.Random(2)
     for y in (0, 74, 148):
         x = 0
         while x < W:
-            w, h = r.randrange(9, 16), r.randrange(40, 58)
-            pygame.draw.rect(s, art.mix(r.choice(core.RAINBOW), (196, 226, 206), .68), (x, y + 64 - h, w - 1, h), border_radius=2)
+            w, h = 2 * r.randrange(4, 8), 2 * r.randrange(20, 29)
+            px.fill(s, C[r.choice("TBVRAO")], (x, y + 64 - h, w - 2, h)), px.fill(s, C["Y"], (x, y + 72 - h, w - 2, 2))
             x += w
-        s.fill((170, 196, 172), (0, y + 64, W, 8))
-    s.fill((206, 160, 120), (0, 226, W, 44))
-    s.fill((180, 132, 96), (0, 224, W, 3))
+        px.fill(s, C["O"], (0, y + 64, W, 8)), px.fill(s, INK, (0, y + 72, W, 2))
+    px.fill(s, C["O"], (0, 226, W, 44)), px.fill(s, C["n"], (0, 226, W, 4)), px.fill(s, INK, (0, 222, W, 4))
     return s.convert()
 
 
@@ -53,7 +53,7 @@ def play(level):
     faces, back = {k: card(k, w, h) for k in set(deck)}, card(None, w, h)
     thin = {}
     for k, image in list(faces.items()) + [(None, back)]:       # turning over, made before
-        thin[k] = [pygame.transform.smoothscale(image, (max(4, int(w * q)), h)) for q in (.12, .45, .8)] + [image]
+        thin[k] = [pygame.transform.scale(image, (max(2, int(w * q / 2)), h // 2)) for q in (.12, .45, .8)] + [image]
     turn = [0.0] * len(deck)        # 0 is face down, 1 is face up
     up, matched, seen = [], set(), set()
     at, wait, misses, happy, idle = 0, 0, 0, 0, 0
@@ -105,8 +105,7 @@ def play(level):
             q = abs(turn[i] * 2 - 1)
             image = thin[deck[i] if turn[i] >= .5 else None][min(3, int(q * 3.99))]
             if i == at:
-                pygame.draw.rect(screen, INK, (x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12), border_radius=14)
-                pygame.draw.rect(screen, SUN, (x - w / 2 - 4, y - h / 2 - 4, w + 8, h + 8), border_radius=13)
+                core.panel((x - w / 2 - 8, y - h / 2 - 8, w + 16, h + 16), SUN)
             center(image, x + (3 * math.sin(now() * .6) if i == hint else 0), y - (3 if i in matched else 0))
         x, y = where[at]
         if not wait:

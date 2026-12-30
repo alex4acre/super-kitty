@@ -2,12 +2,10 @@
 import math
 import random
 
-import pygame
-
 import art
 import core
 import story
-from core import INK, RAINBOW, WHITE, H, W, center, controls, feet, frame, now, say, screen, sfx, state
+from core import C, INK, RAINBOW, WHITE, H, W, center, controls, feet, frame, now, px, say, screen, sfx, state
 from games import GAMES
 
 # Places on the path: name, x, y, who needs help. The path forks twice, so she chooses.
@@ -74,28 +72,28 @@ _land = []
 def land():
     if not _land:
         r = random.Random(7)
-        s = pygame.Surface((WIDTH, H - SKY))
-        s.blit(art.meadow(9, horizon=26, size=(WIDTH, H - SKY)), (0, 0))
-        s.fill((150, 220, 130), (0, 0, WIDTH, 14))
-        for grow, color in ((17, (196, 150, 96)), (14, (248, 218, 156))):
+        s = art.meadow(9, horizon=8, size=(WIDTH, H - SKY)).copy()
+        px.fill(s, C["m"], (0, 0, WIDTH, 8))
+        for grow, color in ((18, C["O"]), (15, C["x"])):
             for a, b in PATHS:
                 for x, y in ROADS[a, b][::2]:
-                    pygame.draw.ellipse(s, color, (x - grow, y - SKY - grow * .55, grow * 2, grow * 1.1))
+                    px.ellipse(s, color, (x - grow, y - SKY - grow * .6, grow * 2, grow * 1.2))
         for a, b in PATHS:
             for x, y in ROADS[a, b][::9]:
-                pygame.draw.ellipse(s, (228, 192, 126), (x + r.randint(-9, 9), y - SKY + r.randint(-4, 4), 5, 3))
+                px.fill(s, C["n"], (x + r.randint(-9, 9), y - SKY + r.randint(-4, 4), 4, 2))
         for i in (200, 725, 910, 1435):     # ponds and flowers in between
-            pygame.draw.ellipse(s, (110, 190, 240), (i - 34, 232 - SKY, 68, 24))
-            pygame.draw.ellipse(s, (170, 222, 250), (i - 25, 235 - SKY, 36, 8))
+            px.ellipse(s, C["b"], (i - 34, 232 - SKY, 68, 24))
+            px.ellipse(s, C["l"], (i - 30, 232 - SKY, 60, 18))
+            px.fill(s, WHITE, (i - 16, 238 - SKY, 14, 2))
         for i in range(26):
             x, y = r.randrange(WIDTH), r.choice((r.randrange(SKY + 22, SKY + 40), r.randrange(H - 18, H - 6)))
-            s.blit(art.thing("flower", 14), (x, y - SKY - 8))
+            px.blit(s, art.thing("flower", 14), (x, y - SKY - 8))
         for name, x, y, who in SPOTS:
-            pygame.draw.ellipse(s, (196, 150, 96), (x - 27, y - SKY - 12, 54, 26))
-            pygame.draw.ellipse(s, RAINBOW[COLOR[name]] if name in COLOR else WHITE, (x - 23, y - SKY - 10, 46, 20))
-            pygame.draw.ellipse(s, (255, 244, 214), (x - 17, y - SKY - 7, 34, 14))
+            px.ellipse(s, INK, (x - 27, y - SKY - 12, 54, 26))
+            px.ellipse(s, RAINBOW[COLOR[name]] if name in COLOR else WHITE, (x - 23, y - SKY - 10, 46, 20))
+            px.ellipse(s, WHITE, (x - 17, y - SKY - 7, 34, 14))
             b = house(name, y)
-            s.blit(b, (x - 24 - b.get_width() // 2, y - SKY - 14 - b.get_height()))
+            px.blit(s, b, (x - 24 - b.get_width(), y - SKY - 14 - 2 * b.get_height()))
         _land.append(s.convert())
     return _land[0]
 
@@ -103,8 +101,8 @@ def land():
 def sky():
     s = art.meadow(9, horizon=SKY + 20).copy()
     arch = art.rainbow(art.pieces(state["helped"]), 380, 78, 6)
-    s.blit(arch, (W // 2 - 190, SKY - 76))
-    return s.subsurface((0, 0, W, SKY)).copy()
+    px.blit(s, arch, (W // 2 - 190, SKY - 76))
+    return s.subsurface((0, 0, W // 2, SKY // 2)).copy()
 
 
 class Map:
@@ -191,14 +189,14 @@ class Map:
 
     def draw(self, busy=False, rat_at=None):
         self.cam += (self.wanted() - self.cam) * .12
-        ox = int(self.cam)
+        ox = int(self.cam / 2) * 2
         screen.blit(self.sky, (0, 0))
-        screen.blit(land(), (-ox, SKY))
+        px.blit(screen, land(), (-ox, SKY))
         for i, (name, x, y, who) in enumerate(SPOTS):       # the parts of houses above the land
-            if y - 14 - 100 < SKY and -60 < x - ox < W + 100:
+            if y - 14 - 108 < SKY and -60 < x - ox < W + 100:
                 b = house(name, y)
-                top = y - 14 - b.get_height()
-                screen.blit(b, (x - 24 - b.get_width() // 2 - ox, top), (0, 0, b.get_width(), max(0, SKY - top)))
+                top = y - 14 - 2 * b.get_height()
+                screen.blit(b, (round((x - 24 - ox) / 2) - b.get_width() // 2, round(top / 2)), (0, 0, b.get_width(), max(0, SKY // 2 - round(top / 2))))
         goal = rat_goal()
         if not busy and self.spot() != goal:
             self.tracks(goal, ox)
@@ -209,10 +207,10 @@ class Map:
                 things.append((y - 4, art.friend(who, "sad" if need and who != "kitten" else "cheer" if not need else "stand",
                                                  now() // 16 if not need else 0, 46, True), x + 34 - ox))
                 if need:
-                    by = y - 62 + 3 * math.sin(now() * .1 + i)
-                    pygame.draw.ellipse(screen, INK, (x + 26 - ox, by - 14, 28, 27))
-                    pygame.draw.ellipse(screen, WHITE, (x + 28 - ox, by - 12, 24, 23))
-                    center(core.text("!", 26, (240, 70, 90), None), x + 40 - ox, by)
+                    by = y - 62 + 3 * math.sin(now() * .1 + i) // 2 * 2
+                    core.panel((x + 26 - ox, by - 14, 22, 26))
+                    px.fill(screen, C["r"], (x + 35 - ox, by - 9, 4, 10))
+                    px.fill(screen, C["r"], (x + 35 - ox, by + 3, 4, 4))
         if rat_at:
             rx, ry, up = rat_at
         else:
@@ -258,7 +256,7 @@ class Map:
             for i, (x, y) in enumerate(ROADS[a, b][8::11]):
                 if -10 < x - ox < W + 10 and (abs(x - self.x) > 22):
                     glow = (now() // 7 - i) % 14 < 2
-                    center(art.thing("print", 13 if glow else 9), x - ox, y + (3 if i % 2 else -3))
+                    center(art.thing("print", 20 if glow else 9), x - ox, y + (3 if i % 2 else -3))
 
     def rat_runs(self, a, b):
         """The camera follows the rat to his next hiding place, and comes back."""
@@ -295,8 +293,9 @@ class Map:
             self.draw(True)
             t = i / 70
             x, y = self.x - self.cam + (W / 2 - self.x + self.cam) * t, self.y - 50 + (16 - self.y + 50) * t - 60 * math.sin(t * math.pi)
-            pygame.draw.circle(screen, WHITE, (int(x), int(max(12, y))), 13)
-            pygame.draw.circle(screen, RAINBOW[color], (int(x), int(max(12, y))), 11)
+            px.circle(screen, INK, (x, max(12, y)), 14)
+            px.circle(screen, RAINBOW[color], (x, max(12, y)), 11)
+            px.fill(screen, WHITE, (x - 6, max(12, y) - 6, 4, 4))
             frame(False)
         state["helped"].append(color)
         core.store()

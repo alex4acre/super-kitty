@@ -3,11 +3,9 @@ import math
 import random
 from functools import lru_cache
 
-import pygame
-
 import art
 import core
-from core import W, H, center, controls, feet, frame, now, panel, say, screen, sfx
+from core import C, W, H, center, controls, feet, frame, now, panel, px, say, screen, sfx
 
 from .common import hero, win
 
@@ -15,10 +13,12 @@ from .common import hero, win
 @lru_cache(maxsize=4)
 def bush(shake):
     p = art.Pen(70, 46)
-    for x, y, r in ((18, 30, 15), (52, 30, 15), (35, 20, 18), (35, 33, 14)):
-        p.dot((74, 170, 92), x + shake, y, r)
+    for x, y, r in ((18, 30, 14), (52, 30, 14), (35, 20, 17), (35, 32, 12)):
+        p.dot(C["A"], x + shake, y, r)
+    for x, y, r in ((17, 26, 10), (50, 26, 10), (33, 16, 13)):
+        p.dot(C["t"], x + shake, y, r)
     for x, y in ((22, 24), (44, 16), (52, 32), (32, 32)):
-        p.dot((255, 170, 210), x + shake, y, 3.4)
+        p.box(C["p"], x + shake, y, 6, 6), p.box(C["y"], x + 2 + shake, y + 2, 2, 2)
     return p.done()
 
 
@@ -26,11 +26,13 @@ def play(level):
     kinds = {1: ["apple"] * 6, 2: ["apple"] * 7, 3: ["apple"] * 9}[level]
     hidden = {1: 2, 2: 4, 3: 5}[level]
     bg = art.meadow(11, horizon=64).copy()
-    pygame.draw.ellipse(bg, (96, 180, 236), (300, 96, 130, 46))
-    pygame.draw.ellipse(bg, (160, 216, 250), (318, 102, 70, 16))
+    px.ellipse(bg, C["b"], (300, 96, 130, 46))
+    px.ellipse(bg, C["l"], (304, 96, 122, 40))
+    px.fill(bg, C["w"], (330, 108, 24, 2))
+    px.fill(bg, C["w"], (370, 120, 14, 2))
     feet_tree = art.place("park")
     for x in (40, 230, 446):
-        bg.blit(feet_tree, (x - 50, -14))
+        px.blit(bg, feet_tree, (x - 50, -20))
     spots = [(120, 130), (215, 120), (290, 175), (400, 170), (440, 235), (350, 235), (240, 235), (130, 200), (190, 170),
              (60, 150)]
     random.shuffle(spots)
@@ -57,7 +59,7 @@ def play(level):
                 a["bush"] = False
                 a["out"] = 24
                 sfx("scrub")
-                bits.burst(a["x"], a["y"] - 16, [(74, 170, 92), (255, 170, 210)], 14, 3)
+                bits.burst(a["x"], a["y"] - 16, [C["A"], C["p"]], 14, 3)
             elif a.get("out", 0) <= 0:
                 a["got"] = True
                 got += 1
@@ -104,7 +106,7 @@ def play(level):
                 things.append((rat[1] + 1, art.thing("apple", 24), rat[0], 46))
         for t in sorted(things, key=lambda t: t[0]):
             feet(t[1], t[2], t[0] - (t[3] if len(t) > 3 else 0))
-        panel((W / 2 - total * 15 - 6, 4, total * 30 + 12, 34), (255, 250, 220))
+        panel((W / 2 - total * 15 - 6, 4, total * 30 + 12, 34), C["x"])
         landed = got - len(flying)
         for i in range(total):
             center(art.thing("apple", 26, i >= landed), W / 2 + (i - (total - 1) / 2) * 30, 21)

@@ -1,11 +1,9 @@
 """The tower game: move the pancakes to the star plate, never a big one on a smaller one."""
 import math
 
-import pygame
-
 import art
 import core
-from core import INK, SUN, W, H, center, controls, feet, frame, now, say, screen, sfx
+from core import C, INK, SUN, W, center, controls, feet, frame, now, px, say, screen, sfx
 
 from .common import hero, pointer, praise, win
 
@@ -26,22 +24,21 @@ def best_move(plates, n, goal=2):
 
 
 def kitchen():
-    s = pygame.Surface((W, H))
-    s.fill((255, 226, 178))
-    for x in range(0, W, 48):
-        s.fill((255, 236, 200), (x, 0, 24, 180))
-    s.fill((214, 142, 92), (0, 196, W, 74))
-    s.fill((232, 166, 112), (0, 196, W, 10))
-    s.fill(INK, (0, 194, W, 2))
-    pygame.draw.rect(s, INK, (188, 14, 104, 64), border_radius=8)
-    pygame.draw.rect(s, (170, 226, 255), (192, 18, 96, 56), border_radius=6)
-    pygame.draw.circle(s, SUN, (262, 38), 11)
-    s.fill(INK, (238, 18, 4, 56))
+    s = core.canvas(color=C["t"])
+    for y in range(0, 194, 32):
+        for x in range(0, W, 32):
+            if (x + y) // 32 % 2:
+                px.fill(s, C["T"], (x, y, 32, 32))
+    px.fill(s, C["O"], (0, 196, W, 74)), px.fill(s, C["n"], (0, 196, W, 6)), px.fill(s, INK, (0, 194, W, 2))
+    for y in (216, 240):
+        px.fill(s, C["d"], (0, y, W, 2))
+    core.frame_box(s, (188, 12, 104, 66), C["w"]), px.fill(s, C["l"], (194, 18, 44, 54)), px.fill(s, C["l"], (242, 18, 44, 54))
+    px.fill(s, SUN, (256, 26, 16, 20)), px.fill(s, SUN, (254, 28, 20, 16))
+    px.fill(s, C["w"], (200, 40, 22, 6)), px.fill(s, C["w"], (204, 36, 12, 4))
     for i, x in enumerate(PLATES):
-        pygame.draw.ellipse(s, INK, (x - 73, BASE - 8, 146, 28))
-        pygame.draw.ellipse(s, (255, 244, 190) if i == 2 else (240, 246, 255), (x - 71, BASE - 6, 142, 23))
-        pygame.draw.ellipse(s, SUN if i == 2 else (190, 206, 232), (x - 56, BASE - 3, 112, 15), 3)
-    s.blit(art.thing("star", 34), (PLATES[2] - 17, 234))
+        px.ellipse(s, INK, (x - 74, BASE - 8, 148, 30)), px.ellipse(s, C["Y"] if i == 2 else C["s"], (x - 72, BASE - 6, 144, 26))
+        px.ellipse(s, SUN if i == 2 else C["w"], (x - 72, BASE - 6, 144, 20))
+    px.blit(s, art.thing("star", 24), (PLATES[2] - 11, 240))
     return s.convert()
 
 
@@ -80,7 +77,7 @@ def one_round(bg, n):
             if held is None:
                 if pile:
                     held, came = pile.pop(), at
-                    hy = BASE - 12 - len(pile) * 21
+                    hy = BASE - 12 - len(pile) * 20
                     sfx("pick")
                     idle = 0
                 else:
@@ -89,7 +86,7 @@ def one_round(bg, n):
                 pile.append(held)
                 fall = 10
                 sfx("plop")
-                bits.burst(PLATES[at], BASE - len(pile) * 21, [(255, 255, 255), SUN], 8, 2)
+                bits.burst(PLATES[at], BASE - len(pile) * 20, [C["w"], SUN], 8, 2)
                 held = None
                 idle = 0
                 if len(plates[2]) == n:
@@ -110,7 +107,7 @@ def one_round(bg, n):
         for i, pile in enumerate(plates):
             for j, k in enumerate(pile):
                 up = fall * 2 if i == at and j == len(pile) - 1 else 0
-                center(art.pancake(k), PLATES[i], BASE - 8 - j * 21 - up)
+                center(art.pancake(k), PLATES[i], BASE - 8 - j * 20 - up)
         # Hints: straight away in the smallest game, else after waiting or missing
         if not done and (idle > (100 if n == 2 else 420) or wrong >= 2 and idle > 90):
             if held is None:
@@ -121,8 +118,8 @@ def one_round(bg, n):
                 back[came].append(held)
                 m = best_move(back, n)
                 target = m[1] if m and m[0] == came else came
-            tall = BASE - 34 - len(plates[target]) * 21
-            core.arrow(PLATES[target], min(tall, 150) - 6 + 5 * math.sin(now() * .15), 0, 1, (90, 220, 110), 16)
+            tall = BASE - 34 - len(plates[target]) * 20
+            core.arrow(PLATES[target], min(tall, 150) - 6 + 5 * math.sin(now() * .15), 0, 1, C["j"], 16)
         wob = 7 * math.sin(shake * 1.3) if shake > 0 else 0
         if held is not None:
             center(art.pancake(held), hx + wob, hy + 22)

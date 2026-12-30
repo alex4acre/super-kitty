@@ -1,8 +1,6 @@
 import math
 import random
 
-import pygame
-
 import art
 import core
 from core import W, feet, frame, now, screen, sfx, state
@@ -23,11 +21,10 @@ def win(who):
     sfx("win")
     bits = core.Bits()
     bg = screen.copy()
-    # everything a bit paler behind the two of them, made once
-    veil = bg.copy()
-    veil.fill((255, 244, 214))
-    veil.set_alpha(150)
-    bg.blit(veil, (0, 0))
+    # every second dot goes dark behind the two of them
+    for y in range(bg.get_height()):
+        for x in range(y % 2, bg.get_width(), 2):
+            bg.set_at((x, y), core.C["V"])
     core.say(random.choice(("good1", "good2", "good3")), "thanks")
     age = 0
     while age < 90 or core.talking():
@@ -47,10 +44,9 @@ def win(who):
 def pointer(x, y, size=34):
     """Her paw, to show what is chosen."""
     fur = art.COLORS[state["look"]["fur"]]
-    y += 3 * math.sin(now() * .12)
-    x, y, r = int(x), int(y), size // 2
-    pygame.draw.circle(screen, core.INK, (x, y), r + 2)
-    pygame.draw.circle(screen, fur, (x, y), r)
-    pygame.draw.circle(screen, art.PINK, (x, y + r // 4), r // 2)
-    for dx in (-1, 0, 1):
-        pygame.draw.circle(screen, art.PINK, (x + dx * r // 2, y - r // 2 + abs(dx) * 2), max(2, r // 5))
+    y += 2 * round(math.sin(now() * .12))
+    core.px.circle(screen, core.INK, (x, y), size // 2 + 2)
+    core.px.circle(screen, fur, (x, y), size // 2)
+    core.px.fill(screen, art.PINK, (x - 6, y + 1, 12, 8))
+    for dx in (-8, -2, 4):
+        core.px.fill(screen, art.PINK, (x + dx, y - 8 + (dx != -2) * 2, 4, 4))

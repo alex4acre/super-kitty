@@ -6,7 +6,7 @@ import pygame
 
 import art
 import core
-from core import INK, W, center, controls, feet, frame, now, say, screen, sfx
+from core import C, INK, W, center, controls, feet, frame, now, px, say, screen, sfx
 
 from .common import hero, win
 
@@ -28,35 +28,34 @@ def build(level):
 
 def picture(roofs, width):
     """All the houses side by side, drawn once."""
-    s = pygame.Surface((width, 170))
-    s.fill((255, 0, 255))
+    s = core.canvas(width, 170, C["m"])         # mint is see-through here
     r = random.Random(3)
-    colors = [(250, 190, 130), (150, 190, 246), (240, 160, 190), (170, 215, 160), (206, 176, 240)]
     for i, (x, y, w) in enumerate(roofs):
-        c, y = colors[i % 5], y - 100
-        pygame.draw.rect(s, INK, (x, y, w, 200))
-        pygame.draw.rect(s, c, (x + 2, y + 2, w - 4, 200))
-        for wx in range(x + 18, x + w - 26, 36):
-            for wy in range(y + 34, 170, 42):
-                pygame.draw.rect(s, INK, (wx - 2, wy - 2, 22, 26), border_radius=3)
-                pygame.draw.rect(s, r.choice(((255, 244, 170), (190, 226, 250))), (wx, wy, 18, 22), border_radius=2)
-        pygame.draw.rect(s, INK, (x - 4, y, w + 8, 16), border_radius=5)
-        pygame.draw.rect(s, art.shade(c, -56), (x - 2, y + 2, w + 4, 12), border_radius=4)
-        pygame.draw.rect(s, art.shade(c, -30), (x, y + 3, w, 3))
+        (wall, dark), y = ("od", "bB", "qR", "tT", "Yd")[i % 5], y - 100
+        px.fill(s, INK, (x, y, w, 200)), px.fill(s, C[wall], (x + 2, y + 2, w - 4, 200)), px.fill(s, C[dark], (x + w - 10, y, 8, 200))
+        for by in range(y + 24, 170, 12):       # a few bricks
+            for _ in range(w // 40):
+                px.fill(s, C[dark], (x + 4 + 2 * r.randrange((w - 24) // 2), by, 8, 2))
+        for wx in range(x + 18, x + w - 30, 36):
+            for wy in range(y + 32, 170, 42):
+                lit = r.random() < .5
+                px.fill(s, INK, (wx - 2, wy - 2, 20, 26)), px.fill(s, C["y" if lit else "B"], (wx, wy, 16, 22))
+                px.fill(s, C["x" if lit else "l"], (wx, wy, 6, 6)), px.fill(s, INK, (wx + 7, wy, 2, 22)), px.fill(s, C["w"], (wx - 4, wy + 24, 24, 2))
+        px.fill(s, INK, (x - 4, y, w + 8, 16)), px.fill(s, C[dark], (x - 2, y + 2, w + 4, 12)), px.fill(s, C["w"], (x - 2, y + 2, w + 4, 2))
         if i + 1 < len(roofs):      # the bouncy awning
             a, b = x + w, roofs[i + 1][0]
-            for j, sx in enumerate(range(a, b, 9)):
-                pygame.draw.rect(s, ((250, 90, 110), (255, 255, 255))[j % 2], (sx, 146, min(9, b - sx), 14))
-            pygame.draw.rect(s, INK, (a, 144, b - a, 17), 2)
+            px.fill(s, INK, (a, 144, b - a, 18))
+            for j, sx in enumerate(range(a, b, 8)):
+                px.fill(s, C["rw"[j % 2]], (sx, 146, min(8, b - sx), 14))
     s = s.convert()
-    s.set_colorkey((255, 0, 255), pygame.RLEACCEL)
+    s.set_colorkey(C["m"], pygame.RLEACCEL)
     return s
 
 
 def play(level):
     roofs, width = build(level)
     town = picture(roofs, width)
-    bg = art.meadow(21, (255, 190, 170), (180, 160, 214), 190).copy()
+    bg = art.meadow(21, "dusk", 220).copy()
     stars = [[x + w * k, y - 26, False] for x, y, w in roofs[1:-1] for k in (.3, .7)]
     stars += [[(a[0] + a[2] + b[0]) / 2, min(a[1], b[1]) - 66, False] for a, b in zip(roofs, roofs[1:])]
     x, y, vy, left, ground, coyote, walk = 50.0, 190.0, 0.0, False, True, 0, 0
@@ -98,7 +97,7 @@ def play(level):
             low = min(ry for rx, ry, w in roofs if abs(rx - x) < 80 or abs(rx + w - x) < 80)
             y, vy = 246, -math.sqrt(2 * PULL * (246 - low + 46))
             sfx("bounce")
-            bits.burst(x, 240, [(255, 255, 255), (250, 90, 110)], 10, 3)
+            bits.burst(x, 240, [C["w"], C["r"]], 10, 3)
         for s in stars:
             if not s[2] and math.hypot(s[0] - x, s[1] - y + 24) < 30:
                 s[2] = True
@@ -108,13 +107,15 @@ def play(level):
         if rat - x < 130 and rat < width + 60:
             rat += SPEED * 1.15
         cam += (max(0, min(width - W, x - 170)) - cam) * .12
-        ox = int(cam)
+        ox = int(cam / 2) * 2
 
         screen.blit(bg, (0, 0))
         for i in range(5):      # far away houses move slower
-            fx = i * 130 - (ox * .35) % 130
-            pygame.draw.rect(screen, (214, 160, 196), (fx, 130 + (i * 37) % 30, 80, 120))
-        screen.blit(town, (-ox, 100))
+            fx = i * 130 - (ox * .35) % 130 - 30
+            px.fill(screen, C["V"], (fx, 130 + (i * 37) % 30, 80, 140))
+            for j in range(3):
+                px.fill(screen, C["y"], (fx + 12 + j * 24, 144 + (i * 37) % 30 + j % 2 * 14, 6, 6))
+        px.blit(screen, town, (-ox, 100))
         for s in stars:
             if not s[2] and -20 < s[0] - ox < W + 20:
                 center(art.thing("star", 24), s[0] - ox, s[1] + 3 * math.sin(now() * .08 + s[0]))

@@ -17,17 +17,20 @@ appear when she waits or misses. Games get a little harder each time they are pl
 | Owl | Find the pairs | stick, A |
 | Bunny | Make the cupcake in the picture | stick, A |
 
-**Hold B** goes back to the map, or from the map to the title.
+**Hold B** goes back to the map, or from the map to the title. **MENU** (+ or -) pauses: keep playing, go back, or leave.
 
 ## Changing it
 
 - **Your own voice:** record over any file in `voice/`. `voice_lines.json` lists what each one says.
   For her kitty's name, record `voice/hello.ogg`: it is used for names that are spelled out.
+- **The pictures:** `sprites.py` has the characters and small things dot by dot. Each letter is a color. Change one
+  and start the game to see it. Houses and scenery are drawn with plain shapes in `art.py`.
 - **Kitties, colors, capes and masks:** the lists at the top of `art.py`. A new color also needs its
   name in `voice_lines.json`.
 - **The path:** `SPOTS` and `PATHS` in `worldmap.py`.
 - **A new mini game:** a file in `games/` with `play(level)` that returns when she has won, one line in
   `games/__init__.py`, and a place on the path.
 
-All pictures are drawn by `art.py`, and all sounds and music are made by `tools/make_sounds.py`
-(the voice is SVOX Pico). Nothing is taken from another game or show.
+The screen has 240 x 135 dots and one small palette, like an old console. All pictures are made for this game, and all sounds and music are made by `tools/make_sounds.py`
+(square waves, a triangle and noise; the voice is SVOX Pico). The letters in `font.py` are MakeCode Arcade's small
+font (MIT License, in that file).

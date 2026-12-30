@@ -16,31 +16,32 @@ def title():
     options = ["play", "dress", "new"] if state["look"] else ["play"]
     at = 0
     look = state["look"] or makekitty.DEFAULT
-    arch = art.rainbow(core.RAINBOW, 440, 180, 9)
+    arch = art.rainbow(core.RAINBOW, 440, 180, 10)
     while True:
         move = controls.pressed("right") - controls.pressed("left")
         if move and len(options) > 1:
             at = (at + move) % len(options)
             sfx("move")
             say("menu_" + options[at])
-        screen.blit(art.meadow(2, horizon=170), (0, 0))
-        center(arch, W / 2, 108)
-        center(text("Super Kitty", 72, SUN), W / 2, 62 + 3 * math.sin(now() * .05))
-        feet(art.cat(look, "cheer" if now() % 240 < 60 else "stand", now() // 12, 112), W / 2, 208)
-        feet(art.friend("rat", "stand", now() // 9, 58, True), 400 + 26 * math.sin(now() * .02), 200)
+        screen.blit(art.meadow(2, "dusk", 200), (0, 0))
+        center(arch, W / 2, 110)
+        for dy, color in ((4, core.C["q"]), (0, SUN)):
+            center(text("SUPER KITTY", 72, color), W / 2, 50 + dy + 2 * round(math.sin(now() * .05)))
+        feet(art.cat(look, "cheer" if now() % 240 < 60 else "stand", now() // 12 if now() % 240 < 60 else 0, 112), W / 2, 204)
+        feet(art.friend("rat", "stand", now() // 9, 58, math.cos(now() * .02) < 0), 410 + 26 * math.sin(now() * .02), 204)
         if state["name"]:
-            center(text(state["name"], 26), W / 2 - 120, 180)
+            center(text(state["name"], 26), W / 2 - 130, 150)
         for i, o in enumerate(options):
             x = W / 2 + (i - (len(options) - 1) / 2) * 74
-            panel((x - 28, 212, 56, 48), (255, 250, 220) if i == at else (214, 206, 226), SUN if i == at else core.INK)
+            panel((x - 32, 208, 64, 56), core.C["x"] if i == at else core.C["v"], core.WHITE if i == at else None)
             if o == "play":
-                core.arrow(x - 2, 236, 1, 0, (90, 200, 100), 17)
+                core.arrow(x + 2, 236, 1, 0, core.C["a"], 18)
             elif o == "dress":
                 center(art.cat(look, "stand", 0, 42), x, 236)
             else:
-                center(art.rainbow(core.RAINBOW, 44, 26, 3), x, 238)
+                center(art.rainbow(core.RAINBOW, 48, 30, 2), x, 238)
         x = W / 2 + (at - (len(options) - 1) / 2) * 74
-        core.button("A", x + 26, 256)
+        core.button("A", x + 32, 254)
         frame(False)
         if controls.pressed("a"):
             sfx("ok")
@@ -56,11 +57,11 @@ def sure():
         if controls.pressed("left") or controls.pressed("right"):
             yes = not yes
             sfx("move")
-        screen.blit(art.meadow(2, horizon=170), (0, 0))
+        screen.blit(art.meadow(2, "dusk", 200), (0, 0))
         center(art.rainbow(core.RAINBOW, 160, 90, 9), W / 2, 90)
         for x, kind, on in ((170, "cross", not yes), (310, "check", yes)):
             if on:
-                panel((x - 42, 148, 84, 84), (255, 250, 220), SUN, 16, 4)
+                panel((x - 42, 148, 84, 84), core.C["x"], SUN)
             center(art.thing(kind, 66 if on else 44), x, 190)
         core.button("A", 310 if yes else 170, 244)
         frame(False)

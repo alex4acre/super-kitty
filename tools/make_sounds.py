@@ -47,18 +47,39 @@ def hz(note):
     return 440 * 2 ** ((step - 9) / 12 + int(note[-1]) - 4)
 
 
-def pluck(f, sec, bright=0.35, fall=5.0):
-    x = t(sec)
-    tone = np.sin(2 * np.pi * f * x) + bright * np.sin(4 * np.pi * f * x) * np.exp(-4 * x) \
-        + bright / 2 * np.sin(8 * np.pi * f * x) * np.exp(-12 * x)
-    return tone * np.exp(-fall * x) * np.minimum(1, x * 200) * np.minimum(1, (sec - x) * 60)
+FINE = 4        # made finer first, so high notes don't buzz
 
 
-def glide(f0, f1, sec, fall=3.0):
-    x = t(sec)
-    f = f0 * (f1 / f0) ** (x / sec)
-    return np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-fall * x) * np.minimum(1, x * 200) \
-        * np.minimum(1, (sec - x) * 80)
+def wave_of(f, x, shape):
+    """A square wave (shape is how much of it is up), or a triangle in 16 steps, like an old console made them."""
+    turn = np.cumsum(np.broadcast_to(f, x.shape)) / (RATE * FINE) % 1
+    if shape == "bass":
+        return np.round((np.abs(turn * 4 - 2) - 1) * 7.5) / 7.5
+    return np.where(turn < shape, 1.0, -1.0) + 1 - 2 * shape
+
+
+def fine(sec):
+    return np.arange(int(sec * RATE) * FINE) / (RATE * FINE)
+
+
+def coarse(wave):
+    return wave.reshape(-1, FINE).mean(1)
+
+
+def steps(x, fall):
+    """Getting quieter in 16 steps."""
+    return np.ceil(np.exp(-fall * x) * 15) / 15
+
+
+def pluck(f, sec, shape=.5, fall=5.0):
+    x = fine(sec)
+    return coarse(wave_of(f, x, shape) * steps(x, fall) * np.minimum(1, x * 400) * np.minimum(1, (sec - x) * 200))
+
+
+def glide(f0, f1, sec, fall=3.0, shape=.5):
+    x = fine(sec)
+    f = f0 * (f1 / f0) ** (np.floor(x * 60) / 60 / sec)     # the pitch moves 60 times a second
+    return coarse(wave_of(f, x, shape) * steps(x, fall) * np.minimum(1, (sec - x) * 200))
 
 
 def seq(notes, step, sec=0.5, **kw):
@@ -71,10 +92,11 @@ def seq(notes, step, sec=0.5, **kw):
     return out
 
 
-def noise(sec, smooth, fall):
+def noise(sec, hold, fall):
+    """hold keeps every number for a while: a lower, rougher noise."""
     x = t(sec)
-    n = np.convolve(rng.standard_normal(len(x)), np.ones(smooth) / smooth, "same")
-    return n * np.exp(-fall * x) * np.minimum(1, x * 100) * np.minimum(1, (sec - x) * 80)
+    n = np.repeat(rng.choice((-1.0, 1.0), len(x) // hold + 1), hold)[:len(x)]
+    return n * steps(x, fall) * np.minimum(1, (sec - x) * 200)
 
 
 def effects():
@@ -83,10 +105,10 @@ def effects():
     save("ok", seq(["C5", "G5"], .08, .3), .5)
     save("jump", glide(280, 720, .22, 5), .4)
     save("bounce", glide(180, 820, .4, 4), .5)
-    save("flip", noise(.12, 6, 22), .35)
+    save("flip", noise(.08, 3, 30), .35)
     save("match", seq(["C5", "E5", "G5", "C6"], .08, .4), .55)
     save("oops", seq(["E4", "D4"], .14, .3), .35)
-    save("scrub", noise(.2, 12, 9), .4)
+    save("scrub", noise(.14, 6, 14), .4)
     save("pop", glide(500, 1300, .09, 10), .4)
     save("plop", glide(420, 130, .18, 9), .55)
     save("squeak", np.concatenate([glide(1500, 2300, .1, 3), np.zeros(1200), glide(1700, 2500, .13, 4)]), .3)
@@ -101,10 +123,9 @@ def effects():
     meow = sum(np.sin(k * phase) * np.exp(-((k * f - (900 + 900 * mouth)) / 800) ** 2) for k in range(1, 8))
     save("meow", meow * mouth ** .6, .45)
     for i, n in enumerate(("C5", "E5", "G5", "C6")):      # the four birds
-        x = t(.5)
-        f = hz(n) * (1 + .012 * np.sin(2 * np.pi * 9 * x))
-        p = 2 * np.pi * np.cumsum(f) / RATE
-        save(f"bird{i}", (np.sin(p) + .25 * np.sin(2 * p)) * np.minimum(1, x * 60) * np.minimum(1, (.5 - x) * 8), .5)
+        x = fine(.5)
+        f = hz(n) * np.where(x < .05, 1.5, 1) * (1 + .012 * np.sign(np.sin(2 * np.pi * 9 * x)))
+        save(f"bird{i}", coarse(wave_of(f, x, .25) * steps(x, 3) * np.minimum(1, (.5 - x) * 30)), .4)
 
 
 def tune(name, beat, melody, chords, drum=True, loud=.6):
@@ -123,20 +144,24 @@ def tune(name, beat, melody, chords, drum=True, loud=.6):
         length = 1
         while i + length < len(melody) and melody[i + length] == "-":
             length += 1
-        put(i * half, pluck(hz(n), length * half + .35, fall=3.2), .5)
+        put(i * half, pluck(hz(n), length * half * .92, .25, 2.2), .34)
+        put(i * half + half * 1.5, pluck(hz(n), length * half * .9, .125, 3), .1)      # an echo
     triads = {"C": "C3 E4 G4", "F": "F3 F4 A4", "G": "G3 D4 G4", "Am": "A3 E4 A4", "Dm": "D3 D4 F4", "Em": "E3 E4 G4",
               "D": "D3 D4 F#4", "Bm": "B3 D4 F#4", "A": "A3 C#4 E4"}
     for i, c in enumerate(chords):
         low, *high = triads[c].split()
-        put(i * beat * 2, pluck(hz(low), beat * 1.6, .5, 2.5), .45)
-        put(i * beat * 2 + beat, pluck(hz(low), beat, .5, 4), .25)
+        put(i * beat * 2, pluck(hz(low), beat * .9, "bass", .6), .55)
+        put(i * beat * 2 + beat, pluck(hz(low) * 2, beat * .45, "bass", .6), .45)
         for j in range(4):
-            put((i * 4 + j) * half, pluck(hz(high[j % 2]), .3, .2, 8), .16)
+            for k in range(2):      # quick broken chords
+                put((i * 4 + j + k / 2) * half, pluck(hz(high[(j + k) % 2]), half * .48, .5, 9), .11)
     if drum:
         for i in range(len(melody)):
-            put(i * half, noise(.05, 1, 60), .05 if i % 2 else .02)
+            put(i * half, noise(.03, 1, 70), .07 if i % 2 else .04)
+            if i % 4 == 0:
+                put(i * half, glide(170, 50, .1, 14, "bass"), .5)
             if i % 4 == 2:
-                put(i * half, noise(.12, 5, 25), .2)
+                put(i * half, noise(.1, 4, 28), .16)
     assert len(chords) * 4 == len(melody), (name, len(chords) * 4, len(melody))
     save(name, out, loud)
 

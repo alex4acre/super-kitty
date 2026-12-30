@@ -24,5 +24,6 @@
 "almost":"Almost! Try again.","good1":"Great job!","good2":"You did it!","good3":"Wow! Super!",
 "thanks":"Thank you, Super Kitty!",
 "got_0":"You found the red piece of the rainbow!","got_1":"You found the orange piece of the rainbow!","got_2":"You found the yellow piece of the rainbow!","got_3":"You found the green piece of the rainbow!","got_4":"You found the light blue piece of the rainbow!","got_5":"You found the dark blue piece of the rainbow!","got_6":"You found the purple piece of the rainbow!",
-"end1":"Rascal Rat is all alone.","end2":"I am sorry. I only wanted to come to the party.","end3":"He needs a friend! Press A to give him a hug.","end4":"Thank you! Let's put the rainbow back!","end5":"Everybody is friends! Push the stick to dance!","end6":"The end! Super Kitty saved the day!"
+"end1":"Rascal Rat is all alone.","end2":"I am sorry. I only wanted to come to the party.","end3":"He needs a friend! Press A to give him a hug.","end4":"Thank you! Let's put the rainbow back!","end5":"Everybody is friends! Push the stick to dance!","end6":"The end! Super Kitty saved the day!",
+"pause_play":"Keep playing!","pause_home":"Go back.","pause_exit":"All done playing."
 }
